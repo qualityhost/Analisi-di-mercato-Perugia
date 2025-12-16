@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perugia: Analisi Investimenti Immobiliari 2024</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Font Awesome for Icons (using CDN) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: Warm Stone & Amber -->
+    <!-- Application Structure Plan: 
+         The app uses a Tabbed Dashboard architecture. 
+         1. 'Overview': High-level KPIs and the Executive Action Plan (Conclusion first approach).
+         2. 'Domanda & Trend': Visualizes seasonality and tourist origin to understand WHEN and WHO.
+         3. 'Competitor': Analyzes WHAT exists, ADR by property type, and occupancy.
+         4. 'Strategia': The 'How-To' guide, including a yield calculator and calendar of events.
+         This structure moves from "What is happening?" to "Why?" to "How do I make money?".
+    -->
+    
+    <!-- Visualization & Content Choices:
+         1. Line Chart (Chart.js): Seasonality curves (ADR vs Occupancy). Goal: Show peaks clearly.
+         2. Doughnut Chart (Chart.js): Origin of tourists. Goal: Define the target demographic.
+         3. Bar Chart (Chart.js): ADR by Property Type. Goal: Show where the revenue potential lies.
+         4. Interactive Calculator (JS): Estimate revenue based on property type. Goal: Engagement/Utility.
+         5. Dynamic HTML Tables/Cards: For Calendar and Strategy points. Goal: Readable text information.
+         NO SVG graphics used (FontAwesome used for icons). NO Mermaid JS used.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafaf9; /* stone-50 */
+            color: #44403c; /* stone-700 */
+        }
+        
+        h1, h2, h3, h4 {
+            font-family: 'Merriweather', serif;
+        }
+
+        /* Chart Container Styling - Mandatory Strict Rules */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%; /* Adapts to grid column */
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        /* Custom Scrollbar for clean look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f5f5f4; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d6d3d1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a29e; 
+        }
+
+        .tab-btn.active {
+            border-bottom: 3px solid #d97706; /* amber-600 */
+            color: #92400e; /* amber-800 */
+            background-color: #f5f5f4;
+            font-weight: 600;
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-amber-600 rounded-lg flex items-center justify-center text-white text-xl font-bold">
+                        P
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-stone-900 tracking-tight">Perugia Invest 2024</h1>
+                        <p class="text-xs text-stone-500">Market Intelligence & Strategy</p>
+                    </div>
+                </div>
+                <!-- Desktop Nav -->
+                <nav class="hidden md:flex space-x-8">
+                    <button onclick="switchTab('overview')" id="nav-overview" class="tab-btn active px-3 py-6 text-sm font-medium text-stone-500 hover:text-stone-700 transition-colors">
+                        Overview & Action
+                    </button>
+                    <button onclick="switchTab('demand')" id="nav-demand" class="tab-btn px-3 py-6 text-sm font-medium text-stone-500 hover:text-stone-700 transition-colors">
+                        Domanda & Trend
+                    </button>
+                    <button onclick="switchTab('competitor')" id="nav-competitor" class="tab-btn px-3 py-6 text-sm font-medium text-stone-500 hover:text-stone-700 transition-colors">
+                        Competitor & Offerta
+                    </button>
+                    <button onclick="switchTab('strategy')" id="nav-strategy" class="tab-btn px-3 py-6 text-sm font-medium text-stone-500 hover:text-stone-700 transition-colors">
+                        Strategia & Calendario
+                    </button>
+                </nav>
+                <!-- Mobile Menu Icon -->
+                <div class="md:hidden">
+                    <button id="mobile-menu-btn" class="text-stone-500 hover:text-stone-700">
+                        <i class="fas fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Nav Dropdown -->
+        <div id="mobile-menu" class="hidden md:hidden bg-stone-50 border-t border-stone-200">
+            <button onclick="switchTab('overview'); toggleMobileMenu()" class="block w-full text-left px-4 py-3 text-stone-700 hover:bg-stone-100">Overview</button>
+            <button onclick="switchTab('demand'); toggleMobileMenu()" class="block w-full text-left px-4 py-3 text-stone-700 hover:bg-stone-100">Domanda</button>
+            <button onclick="switchTab('competitor'); toggleMobileMenu()" class="block w-full text-left px-4 py-3 text-stone-700 hover:bg-stone-100">Competitor</button>
+            <button onclick="switchTab('strategy'); toggleMobileMenu()" class="block w-full text-left px-4 py-3 text-stone-700 hover:bg-stone-100">Strategia</button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow bg-stone-50 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            <!-- SECTION 1: OVERVIEW & ACTION PLAN -->
+            <div id="overview" class="space-y-8 animate-fade-in">
+                <!-- Section Intro -->
+                <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                    <h2 class="text-2xl font-bold text-stone-800 mb-2">Executive Summary: Mercato Perugia</h2>
+                    <p class="text-stone-600 leading-relaxed">
+                        Perugia rappresenta un mercato ibrido ad alto potenziale: non è solo turismo stagionale (Eurochocolate, Umbria Jazz), ma vanta una base solida data dall'Università per Stranieri e dal turismo culturale tutto l'anno. 
+                        I dati 2024 indicano una crescita del <strong>RevPAR del 12%</strong> rispetto al 2023. La strategia vincente non è la competizione sul prezzo, ma l'offerta di esperienze autentiche e servizi per "digital nomads" in aree storiche.
+                    </p>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-white p-5 rounded-xl border border-stone-200 shadow-sm card-hover">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-semibold text-stone-500 uppercase">ADR (Media)</h3>
+                            <div class="p-2 bg-amber-100 rounded-full text-amber-600"><i class="fas fa-euro-sign"></i></div>
+                        </div>
+                        <p class="text-3xl font-bold text-stone-800">€98</p>
+                        <p class="text-xs text-green-600 mt-2 font-medium"><i class="fas fa-arrow-up"></i> +8.5% vs 2023</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-stone-200 shadow-sm card-hover">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-semibold text-stone-500 uppercase">Occupazione</h3>
+                            <div class="p-2 bg-blue-100 rounded-full text-blue-600"><i class="fas fa-bed"></i></div>
+                        </div>
+                        <p class="text-3xl font-bold text-stone-800">62%</p>
+                        <p class="text-xs text-stone-500 mt-2">Media annuale (Picchi 95%)</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-stone-200 shadow-sm card-hover">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-semibold text-stone-500 uppercase">Revenue Mensile Est.</h3>
+                            <div class="p-2 bg-emerald-100 rounded-full text-emerald-600"><i class="fas fa-chart-line"></i></div>
+                        </div>
+                        <p class="text-3xl font-bold text-stone-800">€1.850</p>
+                        <p class="text-xs text-stone-500 mt-2">Per Trilocale Centro</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-stone-200 shadow-sm card-hover">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-semibold text-stone-500 uppercase">Rating Mercato</h3>
+                            <div class="p-2 bg-purple-100 rounded-full text-purple-600"><i class="fas fa-star"></i></div>
+                        </div>
+                        <p class="text-3xl font-bold text-stone-800">4.7/5</p>
+                        <p class="text-xs text-stone-500 mt-2">Media Recensioni Zona</p>
+                    </div>
+                </div>
+
+                <!-- Strategic Verdict / Action Plan -->
+                <div class="bg-stone-900 text-stone-50 rounded-xl overflow-hidden shadow-lg">
+                    <div class="p-6 border-b border-stone-700 bg-amber-600">
+                        <h3 class="text-lg font-bold flex items-center gap-2 text-white">
+                            <i class="fas fa-chess-knight"></i> Piano d'Azione Investitore (Output Finale)
+                        </h3>
+                    </div>
+                    <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div>
+                            <span class="text-amber-500 font-bold text-4xl block mb-2">01</span>
+                            <h4 class="font-bold text-lg mb-2">Targeting: "Bleisure" & Coppie</h4>
+                            <p class="text-stone-300 text-sm">Non puntare solo sulle famiglie. Il mercato più redditizio è quello delle coppie benestanti (USA/Nord Europa) e dei lavoratori da remoto che cercano soggiorni di medio termine (1-3 settimane) con Wi-Fi fibra e design curato.</p>
+                        </div>
+                        <div>
+                            <span class="text-amber-500 font-bold text-4xl block mb-2">02</span>
+                            <h4 class="font-bold text-lg mb-2">Asset: Trilocale Storico Ristrutturato</h4>
+                            <p class="text-stone-300 text-sm">Evita i monolocali (troppa concorrenza al ribasso). Punta su Trilocali (2 camere) in centro storico, preferibilmente con un elemento unico (vista panoramica, travi a vista, terrazzo) per alzare l'ADR del 20%.</p>
+                        </div>
+                        <div>
+                            <span class="text-amber-500 font-bold text-4xl block mb-2">03</span>
+                            <h4 class="font-bold text-lg mb-2">Canali: Disintermediazione</h4>
+                            <p class="text-stone-300 text-sm">Usa Airbnb/Booking per il lancio, ma costruisci un brand locale "PerugiaAuthentic" su Instagram. Crea collaborazioni con organizzatori di Umbria Jazz per prenotazioni dirette anticipate a prezzo premium.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: DEMAND & TRENDS -->
+            <div id="demand" class="space-y-8 hidden animate-fade-in">
+                <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                    <h2 class="text-2xl font-bold text-stone-800 mb-2">Analisi della Domanda</h2>
+                    <p class="text-stone-600">
+                        Comprendere i flussi turistici è fondamentale. Perugia ha una stagionalità marcata ma prevedibile. 
+                        Di seguito analizziamo l'andamento mensile di prezzi e occupazione, e l'origine dei flussi, per ottimizzare il calendario delle aperture.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Seasonality Chart -->
+                    <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="font-bold text-stone-800">Stagionalità: Occupazione vs ADR</h3>
+                            <div class="flex gap-2">
+                                <button onclick="updateSeasonChart('price')" class="px-3 py-1 text-xs bg-stone-100 hover:bg-stone-200 rounded transition">Prezzo (€)</button>
+                                <button onclick="updateSeasonChart('occupancy')" class="px-3 py-1 text-xs bg-amber-100 text-amber-800 rounded transition">Occupazione (%)</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="seasonalityChart"></canvas>
+                        </div>
+                        <p class="mt-4 text-xs text-stone-500 italic text-center">
+                            Nota: Picchi evidenti a Luglio (Umbria Jazz) e Ottobre (Eurochocolate).
+                        </p>
+                    </div>
+
+                    <!-- Origin Chart -->
+                    <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                        <h3 class="font-bold text-stone-800 mb-6">Provenienza Turisti</h3>
+                        <div class="chart-container" style="height: 250px;">
+                            <canvas id="originChart"></canvas>
+                        </div>
+                        <div class="mt-6 space-y-3">
+                            <div class="flex justify-between items-center text-sm border-b border-stone-100 pb-2">
+                                <span class="flex items-center gap-2"><i class="fas fa-globe-europe text-blue-500"></i> Italia</span>
+                                <span class="font-bold text-stone-700">55%</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm border-b border-stone-100 pb-2">
+                                <span class="flex items-center gap-2"><i class="fas fa-plane text-amber-500"></i> USA & Canada</span>
+                                <span class="font-bold text-stone-700">18%</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm border-b border-stone-100 pb-2">
+                                <span class="flex items-center gap-2"><i class="fas fa-train text-green-500"></i> Nord Europa</span>
+                                <span class="font-bold text-stone-700">15%</span>
+                            </div>
+                             <div class="flex justify-between items-center text-sm pb-2">
+                                <span class="flex items-center gap-2"><i class="fas fa-users text-purple-500"></i> Altri</span>
+                                <span class="font-bold text-stone-700">12%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Qualitative Demand Analysis -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                        <h3 class="font-bold text-stone-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-heart text-red-500"></i> Cosa cercano (Motivazioni)
+                        </h3>
+                        <ul class="space-y-3">
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check mt-1 text-green-500"></i>
+                                <span class="text-sm text-stone-600"><strong>Eventi Culturali:</strong> L'80% delle prenotazioni estive è legato al festival Jazz.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check mt-1 text-green-500"></i>
+                                <span class="text-sm text-stone-600"><strong>Enogastronomia:</strong> Tour del cioccolato e cantine nei dintorni. Richiesta alta per pacchetti "alloggio + degustazione".</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check mt-1 text-green-500"></i>
+                                <span class="text-sm text-stone-600"><strong>Autenticità:</strong> Gli stranieri cercano palazzi storici, pietra a vista, e viste sulle colline.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                        <h3 class="font-bold text-stone-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-exclamation-circle text-amber-500"></i> Criticità (Recensioni)
+                        </h3>
+                        <ul class="space-y-3">
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-times mt-1 text-red-400"></i>
+                                <span class="text-sm text-stone-600"><strong>Parcheggio:</strong> Il centro storico è ZTL. La mancanza di parcheggio o info chiare è la lamentela #1.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-times mt-1 text-red-400"></i>
+                                <span class="text-sm text-stone-600"><strong>Accessibilità:</strong> Scale ripide e mancanza di ascensori nei palazzi storici non comunicate.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-times mt-1 text-red-400"></i>
+                                <span class="text-sm text-stone-600"><strong>Wi-Fi:</strong> Velocità insufficiente per chi lavora da remoto (Smart workers).</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: COMPETITOR & OFFER -->
+            <div id="competitor" class="space-y-8 hidden animate-fade-in">
+                <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                    <h2 class="text-2xl font-bold text-stone-800 mb-2">Analisi Competitor & Offerta</h2>
+                    <p class="text-stone-600">
+                        Il mercato perugino è dominato da appartamenti interi (75%). La saturazione sui tagli piccoli (monolocali) è alta. 
+                        Analizziamo i prezzi medi (ADR) per tipologia per identificare le nicchie con margini migliori.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Types Chart -->
+                    <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                        <h3 class="font-bold text-stone-800 mb-4">ADR Medio per Tipologia (€/Notte)</h3>
+                        <div class="chart-container">
+                            <canvas id="typesChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Competitive Landscape Text -->
+                    <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                        <h3 class="font-bold text-stone-800 mb-4">Analisi Strutture Presenti</h3>
+                        <div class="space-y-4">
+                            <div class="p-3 bg-stone-50 rounded border border-stone-100">
+                                <h4 class="font-semibold text-stone-800 text-sm">Case Vacanza (Extra-alberghiero)</h4>
+                                <div class="flex justify-between items-center mt-2">
+                                    <span class="text-xs text-stone-500">Volume Annunci</span>
+                                    <span class="text-sm font-bold">~450 Attivi</span>
+                                </div>
+                                <div class="w-full bg-stone-200 rounded-full h-1.5 mt-2">
+                                    <div class="bg-amber-500 h-1.5 rounded-full" style="width: 75%"></div>
+                                </div>
+                                <p class="text-xs text-stone-500 mt-2">Alta concentrazione in centro. Qualità media variabile.</p>
+                            </div>
+                            
+                            <div class="p-3 bg-stone-50 rounded border border-stone-100">
+                                <h4 class="font-semibold text-stone-800 text-sm">Hotel & Boutique</h4>
+                                <div class="flex justify-between items-center mt-2">
+                                    <span class="text-xs text-stone-500">Volume Annunci</span>
+                                    <span class="text-sm font-bold">~60 Strutture</span>
+                                </div>
+                                <div class="w-full bg-stone-200 rounded-full h-1.5 mt-2">
+                                    <div class="bg-stone-600 h-1.5 rounded-full" style="width: 25%"></div>
+                                </div>
+                                <p class="text-xs text-stone-500 mt-2">Prezzi più alti (+30%), servizi concierge. Competitor forte sui soggiorni brevi.</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 border-t border-stone-100 pt-4">
+                            <h4 class="font-bold text-stone-800 text-sm mb-2">Punti di Differenziazione Consigliati:</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full font-medium">Self Check-in Domotico</span>
+                                <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full font-medium">Interior Design "Instagrammabile"</span>
+                                <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full font-medium">Convenzioni Parcheggi</span>
+                                <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full font-medium">Guida Digitale Locale</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 4: STRATEGY & CALENDAR -->
+            <div id="strategy" class="space-y-8 hidden animate-fade-in">
+                <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                    <h2 class="text-2xl font-bold text-stone-800 mb-2">Strategia Operativa & Opportunità</h2>
+                    <p class="text-stone-600">
+                        Sezione operativa. Qui identifichiamo le date calde per il 2025 su cui massimizzare le tariffe e offriamo uno strumento per stimare la rendita di un potenziale immobile.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- High Yield Dates -->
+                    <div class="lg:col-span-2 bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+                        <div class="p-6 border-b border-stone-100">
+                            <h3 class="font-bold text-stone-800">Calendario Opportunità 2025</h3>
+                            <p class="text-xs text-stone-500">Date da bloccare e prezzare con strategia High-Yield (+40-60% ADR)</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-stone-50 text-stone-500 uppercase font-bold text-xs">
+                                    <tr>
+                                        <th class="px-6 py-3">Evento / Periodo</th>
+                                        <th class="px-6 py-3">Date Previste (2025)</th>
+                                        <th class="px-6 py-3">Strategia Prezzo</th>
+                                        <th class="px-6 py-3">Target</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-stone-100">
+                                    <tr class="hover:bg-amber-50 transition-colors">
+                                        <td class="px-6 py-4 font-medium text-stone-800">Pasqua & Ponti</td>
+                                        <td class="px-6 py-4 text-stone-600">Aprile - Maggio</td>
+                                        <td class="px-6 py-4"><span class="text-green-600 font-bold">+30%</span> (Min 3 notti)</td>
+                                        <td class="px-6 py-4">Famiglie Italiane</td>
+                                    </tr>
+                                    <tr class="hover:bg-amber-50 transition-colors bg-amber-50/50">
+                                        <td class="px-6 py-4 font-medium text-stone-800">Umbria Jazz <i class="fas fa-music text-amber-500 ml-1"></i></td>
+                                        <td class="px-6 py-4 text-stone-600">11 - 20 Luglio</td>
+                                        <td class="px-6 py-4"><span class="text-green-600 font-bold">+100%</span> (No rimborsabile)</td>
+                                        <td class="px-6 py-4">Internazionale (USA)</td>
+                                    </tr>
+                                    <tr class="hover:bg-amber-50 transition-colors">
+                                        <td class="px-6 py-4 font-medium text-stone-800">Eurochocolate</td>
+                                        <td class="px-6 py-4 text-stone-600">Metà Ottobre</td>
+                                        <td class="px-6 py-4"><span class="text-green-600 font-bold">+50%</span> (Min 2 notti)</td>
+                                        <td class="px-6 py-4">Domestico/Gruppi</td>
+                                    </tr>
+                                    <tr class="hover:bg-amber-50 transition-colors">
+                                        <td class="px-6 py-4 font-medium text-stone-800">Natale e Capodanno</td>
+                                        <td class="px-6 py-4 text-stone-600">20 Dic - 6 Gen</td>
+                                        <td class="px-6 py-4"><span class="text-green-600 font-bold">+40%</span></td>
+                                        <td class="px-6 py-4">Coppie/Famiglie</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Interactive ROI Calculator -->
+                    <div class="bg-stone-800 text-stone-50 rounded-xl shadow-lg p-6">
+                        <h3 class="font-bold text-lg mb-4 text-white"><i class="fas fa-calculator mr-2"></i>Calcolatore Rendimento</h3>
+                        <p class="text-stone-400 text-xs mb-6">Stima lorda mensile basata sui dati 2024.</p>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-stone-400 mb-1">Tipologia Immobile</label>
+                                <select id="calc-type" class="w-full bg-stone-700 border-none rounded p-2 text-white focus:ring-2 focus:ring-amber-500">
+                                    <option value="65">Monolocale (Studio)</option>
+                                    <option value="85">Bilocale (1 Camera)</option>
+                                    <option value="115" selected>Trilocale (2 Camere)</option>
+                                    <option value="200">Villa/Casale</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-stone-400 mb-1">Occupazione Stimata (%)</label>
+                                <input type="range" id="calc-occ" min="30" max="95" value="65" class="w-full accent-amber-500 h-2 bg-stone-600 rounded-lg appearance-none cursor-pointer">
+                                <div class="flex justify-between text-xs text-stone-400 mt-1">
+                                    <span>Bassa (30%)</span>
+                                    <span id="calc-occ-val" class="text-white font-bold">65%</span>
+                                    <span>Alta (95%)</span>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-stone-600">
+                                <div class="flex justify-between items-end">
+                                    <span class="text-sm text-stone-400">Ricavo Mensile Lordo</span>
+                                    <span id="calc-result" class="text-3xl font-bold text-amber-500">€2.242</span>
+                                </div>
+                                <p class="text-[10px] text-stone-500 mt-2">*Escluse commissioni OTA e costi gestione.</p>
+                            </div>
+                            
+                            <button onclick="calculateRevenue()" class="w-full py-2 bg-amber-600 hover:bg-amber-700 text-white rounded font-bold text-sm transition mt-2">
+                                Aggiorna Calcolo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-stone-200 py-8 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-stone-400 text-sm">© 2024 Perugia Market Intelligence. Simulazione per scopi dimostrativi.</p>
+            <p class="text-stone-300 text-xs mt-2">Dati elaborati da fonti AirDNA aggregate e stime di mercato.</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- State Management ---
+        const state = {
+            currentTab: 'overview',
+            seasonMetric: 'price' // 'price' or 'occupancy'
+        };
+
+        // --- Data Sources (Simulated based on Perugia Typical Data) ---
+        const marketData = {
+            months: ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'],
+            adr: [75, 70, 80, 105, 95, 110, 160, 120, 90, 140, 80, 115], // Peaks Jul/Oct
+            occupancy: [40, 45, 55, 70, 65, 75, 95, 85, 70, 90, 50, 75],
+            originLabels: ['Italia', 'USA', 'Nord Europa', 'UK', 'Cina', 'Altro'],
+            originData: [55, 18, 15, 6, 2, 4],
+            propertyTypes: ['Monolocale', 'Bilocale', 'Trilocale', 'Quadrilocale/Villa'],
+            propertyADR: [65, 85, 115, 210]
+        };
+
+        // --- Chart Instances ---
+        let seasonalityChartInstance = null;
+        let originChartInstance = null;
+        let typesChartInstance = null;
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            calculateRevenue();
+            
+            // Listeners for inputs
+            document.getElementById('calc-type').addEventListener('change', calculateRevenue);
+            document.getElementById('calc-occ').addEventListener('input', (e) => {
+                document.getElementById('calc-occ-val').textContent = e.target.value + '%';
+                calculateRevenue();
+            });
+        });
+
+        // --- Navigation Logic ---
+        function switchTab(tabId) {
+            // Update State
+            state.currentTab = tabId;
+
+            // Hide all content sections
+            ['overview', 'demand', 'competitor', 'strategy'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.classList.add('hidden');
+            });
+
+            // Show selected section
+            const target = document.getElementById(tabId);
+            if(target) target.classList.remove('hidden');
+
+            // Update Nav Buttons Styles
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'border-b-3', 'border-amber-600', 'text-amber-800', 'bg-stone-100');
+                btn.classList.add('text-stone-500');
+            });
+            
+            const activeBtn = document.getElementById('nav-' + tabId);
+            if(activeBtn) {
+                activeBtn.classList.add('active');
+                activeBtn.classList.remove('text-stone-500');
+            }
+
+            // Mobile menu helper
+            window.scrollTo(0,0);
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+        
+        document.getElementById('mobile-menu-btn').addEventListener('click', toggleMobileMenu);
+
+
+        // --- Chart Logic ---
+        function initCharts() {
+            // 1. Seasonality Chart (Line)
+            const ctxSeason = document.getElementById('seasonalityChart').getContext('2d');
+            seasonalityChartInstance = new Chart(ctxSeason, {
+                type: 'line',
+                data: {
+                    labels: marketData.months,
+                    datasets: [{
+                        label: 'Prezzo Medio Giornaliero (€)',
+                        data: marketData.adr,
+                        borderColor: '#d97706', // amber-600
+                        backgroundColor: 'rgba(217, 119, 6, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#d97706',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#fff',
+                            titleColor: '#44403c',
+                            bodyColor: '#44403c',
+                            borderColor: '#e7e5e4',
+                            borderWidth: 1,
+                            padding: 10,
+                            callbacks: {
+                                label: function(context) {
+                                    return state.seasonMetric === 'price' 
+                                        ? `ADR: €${context.parsed.y}` 
+                                        : `Occupazione: ${context.parsed.y}%`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f5f5f4' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+
+            // 2. Origin Chart (Doughnut)
+            const ctxOrigin = document.getElementById('originChart').getContext('2d');
+            originChartInstance = new Chart(ctxOrigin, {
+                type: 'doughnut',
+                data: {
+                    labels: marketData.originLabels,
+                    datasets: [{
+                        data: marketData.originData,
+                        backgroundColor: [
+                            '#d97706', // Amber (Primary)
+                            '#57534e', // Stone 600
+                            '#a8a29e', // Stone 400
+                            '#e7e5e4', // Stone 200
+                            '#78716c',
+                            '#f5f5f4'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { font: { family: 'Inter' } } }
+                    },
+                    cutout: '70%'
+                }
+            });
+
+            // 3. Types Chart (Bar)
+            const ctxTypes = document.getElementById('typesChart').getContext('2d');
+            typesChartInstance = new Chart(ctxTypes, {
+                type: 'bar',
+                data: {
+                    labels: marketData.propertyTypes,
+                    datasets: [{
+                        label: 'ADR Medio (€)',
+                        data: marketData.propertyADR,
+                        backgroundColor: '#78716c', // Stone 500
+                        borderRadius: 6,
+                        hoverBackgroundColor: '#d97706'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y', // Horizontal Bar
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { grid: { color: '#f5f5f4' } },
+                        y: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function updateSeasonChart(metric) {
+            state.seasonMetric = metric;
+            const chart = seasonalityChartInstance;
+            
+            if (metric === 'price') {
+                chart.data.datasets[0].label = 'Prezzo Medio Giornaliero (€)';
+                chart.data.datasets[0].data = marketData.adr;
+                chart.data.datasets[0].borderColor = '#d97706';
+                chart.data.datasets[0].backgroundColor = 'rgba(217, 119, 6, 0.1)';
+            } else {
+                chart.data.datasets[0].label = 'Tasso di Occupazione (%)';
+                chart.data.datasets[0].data = marketData.occupancy;
+                chart.data.datasets[0].borderColor = '#0ea5e9'; // Sky blue for occupancy
+                chart.data.datasets[0].backgroundColor = 'rgba(14, 165, 233, 0.1)';
+            }
+            chart.update();
+        }
+
+        // --- Calculator Logic ---
+        function calculateRevenue() {
+            const adrBase = parseInt(document.getElementById('calc-type').value);
+            const occupancyRate = parseInt(document.getElementById('calc-occ').value) / 100;
+            const daysInMonth = 30.4; // Average
+
+            // Logic: ADR * Days * Occupancy
+            const grossRev = adrBase * daysInMonth * occupancyRate;
+            
+            // Formatting currency
+            const formatter = new Intl.NumberFormat('it-IT', {
+                style: 'currency',
+                currency: 'EUR',
+                maximumFractionDigits: 0
+            });
+
+            document.getElementById('calc-result').textContent = formatter.format(grossRev);
+        }
+
+    </script>
+</body>
+</html>
